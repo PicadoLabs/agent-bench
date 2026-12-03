@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     # Sandboxing & Execution
     sandbox_runtime: str = Field(default="local", env="SANDBOX_RUNTIME")  # 'docker' or 'local'
     docker_image: str = Field(default="python:3.11-slim", env="DOCKER_IMAGE")
+    docker_memory_limit: str = Field(default="2g", min_length=1, env="DOCKER_MEMORY_LIMIT")
+    docker_cpu_quota: float = Field(
+        default=1.0,
+        ge=1e-9,
+        allow_inf_nan=False,
+        env="DOCKER_CPU_QUOTA"
+    )
     default_timeout_seconds: int = Field(default=120, env="DEFAULT_TIMEOUT_SECONDS")
     max_agent_steps: int = Field(default=20, env="MAX_AGENT_STEPS")
     max_retries: int = Field(default=3, env="MAX_RETRIES")
