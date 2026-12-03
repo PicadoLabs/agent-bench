@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, Optional, List
 import docker
 from docker.errors import NotFound
+from app.config.settings import get_settings
 from app.sandbox.base import BaseSandbox, CommandResult
 
 
@@ -26,6 +27,7 @@ class DockerSandbox(BaseSandbox):
         super().__init__(workspace_path, run_id, timeout_seconds)
         self.image = image
         self.network_disabled = network_disabled
+        self.settings = get_settings()
         self.client: Optional[docker.DockerClient] = None
         self.container = None
         self.container_name = f"agentbench-run-{run_id.lower().replace('_', '-')}"
@@ -68,8 +70,8 @@ class DockerSandbox(BaseSandbox):
             working_dir="/workspace",
             volumes=volumes,
             network_disabled=self.network_disabled,
-            mem_limit="2g",
-            cpu_quota=100000,
+            mem_limit=self.settings.docker_memory_limit,
+            nano_cpus=int(self.settings.docker_cpu_quota * 1_000_000_000),
             remove=False
         )
 
