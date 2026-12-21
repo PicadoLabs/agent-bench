@@ -4,46 +4,50 @@ from pydantic import Field
 
 
 class Settings(BaseSettings):
-    """Global configuration settings for AgentBench."""
+    """Global configuration settings for AgentBench.
+
+    Each field is read from the environment variable of the same name
+    in upper case (for example ``model_provider`` from ``MODEL_PROVIDER``),
+    as pydantic-settings matches field names case-insensitively.
+    """
     
     # Core Model Settings
-    model_provider: str = Field(default="ollama", env="MODEL_PROVIDER")
-    model_name: str = Field(default="qwen2.5-coder", env="MODEL_NAME")
-    ollama_base_url: str = Field(default="http://localhost:11434", env="OLLAMA_BASE_URL")
+    model_provider: str = Field(default="ollama")
+    model_name: str = Field(default="qwen2.5-coder")
+    ollama_base_url: str = Field(default="http://localhost:11434")
     
     # External API Keys (Optional)
-    openai_api_key: Optional[str] = Field(default=None, env="OPENAI_API_KEY")
-    anthropic_api_key: Optional[str] = Field(default=None, env="ANTHROPIC_API_KEY")
-    gemini_api_key: Optional[str] = Field(default=None, env="GEMINI_API_KEY")
-    custom_api_base: Optional[str] = Field(default=None, env="CUSTOM_API_BASE")
-    custom_api_key: Optional[str] = Field(default=None, env="CUSTOM_API_KEY")
+    openai_api_key: Optional[str] = Field(default=None)
+    anthropic_api_key: Optional[str] = Field(default=None)
+    gemini_api_key: Optional[str] = Field(default=None)
+    custom_api_base: Optional[str] = Field(default=None)
+    custom_api_key: Optional[str] = Field(default=None)
     
     # Persistence
-    database_url: str = Field(default="sqlite:///./agentbench.db", env="DATABASE_URL")
+    database_url: str = Field(default="sqlite:///./agentbench.db")
     
     # Sandboxing & Execution
-    sandbox_runtime: str = Field(default="local", env="SANDBOX_RUNTIME")  # 'docker' or 'local'
-    docker_image: str = Field(default="python:3.11-slim", env="DOCKER_IMAGE")
-    docker_memory_limit: str = Field(default="2g", min_length=1, env="DOCKER_MEMORY_LIMIT")
+    sandbox_runtime: str = Field(default="local")  # 'docker' or 'local'
+    docker_image: str = Field(default="python:3.11-slim")
+    docker_memory_limit: str = Field(default="2g", min_length=1)
     docker_cpu_quota: float = Field(
         default=1.0,
         ge=1e-9,
         allow_inf_nan=False,
-        env="DOCKER_CPU_QUOTA"
     )
-    default_timeout_seconds: int = Field(default=120, env="DEFAULT_TIMEOUT_SECONDS")
-    max_agent_steps: int = Field(default=20, env="MAX_AGENT_STEPS")
-    max_retries: int = Field(default=3, env="MAX_RETRIES")
+    default_timeout_seconds: int = Field(default=120)
+    max_agent_steps: int = Field(default=20)
+    max_retries: int = Field(default=3)
     
     # Server & API
-    host: str = Field(default="127.0.0.1", env="HOST")
-    port: int = Field(default=8000, env="PORT")
-    log_level: str = Field(default="INFO", env="LOG_LEVEL")
-    debug: bool = Field(default=False, env="DEBUG")
+    host: str = Field(default="127.0.0.1")
+    port: int = Field(default=8000)
+    log_level: str = Field(default="INFO")
+    debug: bool = Field(default=False)
     
     # Benchmarks & Repositories Path
-    benchmarks_dir: str = Field(default="./benchmarks", env="BENCHMARKS_DIR")
-    workspaces_dir: str = Field(default="./sandbox_workspaces", env="WORKSPACES_DIR")
+    benchmarks_dir: str = Field(default="./benchmarks")
+    workspaces_dir: str = Field(default="./sandbox_workspaces")
 
     model_config = SettingsConfigDict(
         env_file=".env",
