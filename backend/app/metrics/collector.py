@@ -43,7 +43,7 @@ class MetricsCollector:
                 pricing = p_dict.get("default", {"input": 0.0, "output": 0.0})
 
         estimated_cost = 0.0
-        if pricing:
+        if isinstance(pricing, dict):
             in_rate = pricing.get("input", 0.0) / 1_000_000.0
             out_rate = pricing.get("output", 0.0) / 1_000_000.0
             estimated_cost = round((input_tokens * in_rate) + (output_tokens * out_rate), 4)

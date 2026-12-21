@@ -10,16 +10,18 @@ from sqlalchemy import (
     ForeignKey,
     JSON
 )
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
 
 
 class BenchmarkModel(Base):
     __tablename__ = "benchmarks"
 
     id = Column(String(100), primary_key=True)
-    name = Column(String(200), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     description = Column(Text, nullable=True)
     category = Column(String(50), nullable=False, default="Bug Fixing")  # Bug Fixing, Feature, Refactoring, Testing, Debugging
     difficulty = Column(String(20), nullable=False, default="Medium")  # Easy, Medium, Hard
@@ -63,12 +65,12 @@ class RunModel(Base):
     benchmark_id = Column(String(100), ForeignKey("benchmarks.id"), nullable=False)
     benchmark_name = Column(String(200), nullable=True)
     task_id = Column(String(100), nullable=True)
-    agent_name = Column(String(100), nullable=False, default="IterativeCodingAgent")
+    agent_name: Mapped[str] = mapped_column(String(100), nullable=False, default="IterativeCodingAgent")
     model_name = Column(String(100), nullable=False, default="qwen2.5-coder")
     provider_name = Column(String(50), nullable=False, default="ollama")
     
     # States: QUEUED, PREPARING, RUNNING, TESTING, EVALUATING, SUCCEEDED, PARTIAL, FAILED, TIMEOUT, CRASHED, CANCELLED
-    status = Column(String(30), nullable=False, default="QUEUED")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="QUEUED")
     
     start_time = Column(DateTime, default=datetime.datetime.utcnow)
     end_time = Column(DateTime, nullable=True)
@@ -181,7 +183,7 @@ class FailureAnalysisModel(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     run_id = Column(String(50), ForeignKey("runs.id"), nullable=False)
     # Categories: wrong_solution, incomplete_solution, test_failure, syntax_error, timeout, command_failure, tool_misuse, context_overflow, dependency_issue, permission_error, unknown
-    primary_failure = Column(String(50), nullable=False, default="unknown")
+    primary_failure: Mapped[str] = mapped_column(String(50), nullable=False, default="unknown")
     root_cause = Column(Text, nullable=True)
     failed_tests_count = Column(Integer, default=0)
     attempts_count = Column(Integer, default=1)
@@ -196,7 +198,7 @@ class AgentRegistryModel(Base):
     __tablename__ = "agents"
 
     id = Column(String(100), primary_key=True)
-    name = Column(String(200), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     agent_type = Column(String(100), default="IterativeCodingAgent")
     description = Column(Text, nullable=True)
     version = Column(String(50), default="1.0.0")
@@ -208,7 +210,7 @@ class ModelRegistryModel(Base):
     __tablename__ = "models"
 
     id = Column(String(100), primary_key=True)
-    name = Column(String(200), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     provider = Column(String(50), nullable=False)  # ollama, openai, anthropic, gemini, custom
     is_local = Column(Boolean, default=True)
     context_window = Column(Integer, default=32768)
