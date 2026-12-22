@@ -16,6 +16,10 @@ def test_settings_read_from_uppercase_env_vars(monkeypatch):
 
 
 def test_settings_defaults_without_env(monkeypatch):
-    monkeypatch.delenv("MODEL_PROVIDER", raising=False)
+    for name in ("MODEL_PROVIDER", "PORT", "LOG_LEVEL", "DEBUG"):
+        monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None)
     assert settings.model_provider == "ollama"
+    assert settings.port == 8000
+    assert settings.log_level == "INFO"
+    assert settings.debug is False
