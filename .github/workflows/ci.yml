@@ -44,7 +44,6 @@ jobs:
       with:
         python-version: "3.11"
     - name: Run pip-audit
-      continue-on-error: true
       run: |
         python -m pip install --upgrade pip pip-audit
         if [ -f backend/requirements.txt ]; then pip-audit -r backend/requirements.txt; fi
@@ -58,6 +57,7 @@ jobs:
       continue-on-error: true
       run: npm audit --audit-level=high
     - name: Run Gitleaks secret scan
-      uses: gitleaks/gitleaks-action@v2
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        GITLEAKS_VERSION=8.21.2
+        curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+        ./gitleaks detect --source . --redact --no-banner
