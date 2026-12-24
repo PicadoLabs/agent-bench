@@ -106,7 +106,7 @@ Traditional LLM evaluation benchmarks (e.g. HumanEval, MBPP) measure single-turn
 
 ### Prerequisites
 * **Python**: `3.10`, `3.11`, or `3.12`
-* **Node.js**: `18.x` or `20.x` (for React frontend & polyglot benchmarks)
+* **Node.js**: `20.x` or later for the React frontend. The polyglot benchmarks also support `18.x`.
 * **Git**: `2.30+`
 * *(Optional)* **Ollama**: For free offline local LLM execution ([ollama.com](https://ollama.com))
 * *(Optional)* **Docker**: For containerized execution sandboxes

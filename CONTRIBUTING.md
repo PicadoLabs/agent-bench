@@ -20,7 +20,7 @@ All contributors and maintainers are expected to adhere to the [Code of Conduct]
 
 ## 2. Prerequisites
 - Python 3.10+
-- Node.js 18+
+- Node.js 20+ for the frontend
 - Docker (for sandbox testing)
 
 ## 3. Local Setup & Installation
