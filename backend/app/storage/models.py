@@ -15,6 +15,11 @@ from sqlalchemy.orm import declarative_base, relationship
 Base = declarative_base()
 
 
+def _utcnow() -> datetime.datetime:
+    """Return the current time as a timezone-aware UTC datetime."""
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
 class BenchmarkModel(Base):
     __tablename__ = "benchmarks"
 
@@ -26,8 +31,8 @@ class BenchmarkModel(Base):
     repo_type = Column(String(50), default="local")
     repo_path = Column(String(500), nullable=False)
     repo_commit = Column(String(100), default="HEAD")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
 
     # Relationships
     tasks = relationship("TaskModel", back_populates="benchmark", cascade="all, delete-orphan")
@@ -70,7 +75,7 @@ class RunModel(Base):
     # States: QUEUED, PREPARING, RUNNING, TESTING, EVALUATING, SUCCEEDED, PARTIAL, FAILED, TIMEOUT, CRASHED, CANCELLED
     status = Column(String(30), nullable=False, default="QUEUED")
     
-    start_time = Column(DateTime, default=datetime.datetime.utcnow)
+    start_time = Column(DateTime, default=_utcnow)
     end_time = Column(DateTime, nullable=True)
     duration_seconds = Column(Float, default=0.0)
     
@@ -117,7 +122,7 @@ class ToolCallModel(Base):
     output_data = Column(JSON, default=dict)
     duration_seconds = Column(Float, default=0.0)
     error = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
     run = relationship("RunModel", back_populates="tool_calls")
 
@@ -131,7 +136,7 @@ class ExecutionEventModel(Base):
     step_number = Column(Integer, default=0)
     message = Column(Text, nullable=False)
     details = Column(JSON, default=dict)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
     run = relationship("RunModel", back_populates="execution_events")
 
@@ -152,7 +157,7 @@ class TestResultModel(Base):
     stdout = Column(Text, default="")
     stderr = Column(Text, default="")
     test_details = Column(JSON, default=dict)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
     run = relationship("RunModel", back_populates="test_results")
 
@@ -170,7 +175,7 @@ class ScoreModel(Base):
     overall_score = Column(Float, default=0.0)
     breakdown = Column(JSON, default=dict)
     ai_judge_evaluation = Column(JSON, nullable=True)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
     run = relationship("RunModel", back_populates="score_breakdown")
 
@@ -187,7 +192,7 @@ class FailureAnalysisModel(Base):
     attempts_count = Column(Integer, default=1)
     resolution_hints = Column(Text, nullable=True)
     details = Column(JSON, default=dict)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
     run = relationship("RunModel", back_populates="failure_analysis")
 
@@ -201,7 +206,7 @@ class AgentRegistryModel(Base):
     description = Column(Text, nullable=True)
     version = Column(String(50), default="1.0.0")
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
 
 class ModelRegistryModel(Base):
@@ -213,4 +218,4 @@ class ModelRegistryModel(Base):
     is_local = Column(Boolean, default=True)
     context_window = Column(Integer, default=32768)
     pricing_metadata = Column(JSON, default=dict)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
