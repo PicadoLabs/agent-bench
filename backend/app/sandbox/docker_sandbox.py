@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, Optional, List
 import docker
 from docker.errors import NotFound
+from docker.models.containers import Container
 from app.config.settings import get_settings
 from app.sandbox.base import BaseSandbox, CommandResult
 
@@ -29,7 +30,7 @@ class DockerSandbox(BaseSandbox):
         self.network_disabled = network_disabled
         self.settings = get_settings()
         self.client: Optional[docker.DockerClient] = None
-        self.container = None
+        self.container: Optional[Container] = None
         self.container_name = f"agentbench-run-{run_id.lower().replace('_', '-')}"
         self.root_path = Path(os.path.abspath(workspace_path)).resolve()
 

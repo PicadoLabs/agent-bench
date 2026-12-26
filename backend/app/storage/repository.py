@@ -60,7 +60,7 @@ class RunRepository:
         count = self.db.query(RunModel).count() + 1
         return f"RUN-{count:04d}"
 
-    def create_run(self, run_id: str, benchmark_id: str, benchmark_name: str, agent_name: str, model_name: str, provider_name: str, config_snapshot: Dict[str, Any] = None) -> RunModel:
+    def create_run(self, run_id: str, benchmark_id: str, benchmark_name: str, agent_name: str, model_name: str, provider_name: str, config_snapshot: Dict[str, Any] | None = None) -> RunModel:
         run = RunModel(
             id=run_id,
             benchmark_id=benchmark_id,
@@ -101,7 +101,7 @@ class RunRepository:
             self.db.refresh(run)
         return run
 
-    def add_event(self, run_id: str, event_type: str, message: str, step_number: int = 0, details: Dict[str, Any] = None) -> ExecutionEventModel:
+    def add_event(self, run_id: str, event_type: str, message: str, step_number: int = 0, details: Dict[str, Any] | None = None) -> ExecutionEventModel:
         event = ExecutionEventModel(
             run_id=run_id,
             event_type=event_type,
@@ -129,7 +129,7 @@ class RunRepository:
         self.db.commit()
         return tool_call
 
-    def save_test_result(self, run_id: str, phase: str, command: str, exit_code: int, duration_seconds: float, passed: int, failed: int, skipped: int, total: int, stdout: str, stderr: str, details: Dict[str, Any] = None) -> TestResultModel:
+    def save_test_result(self, run_id: str, phase: str, command: str, exit_code: int, duration_seconds: float, passed: int, failed: int, skipped: int, total: int, stdout: str, stderr: str, details: Dict[str, Any] | None = None) -> TestResultModel:
         result = TestResultModel(
             run_id=run_id,
             phase=phase,
@@ -166,7 +166,7 @@ class RunRepository:
         self.db.commit()
         return score
 
-    def save_failure_analysis(self, run_id: str, primary_failure: str, root_cause: str, failed_tests: int = 0, attempts: int = 1, resolution_hints: str = "", details: Dict[str, Any] = None) -> FailureAnalysisModel:
+    def save_failure_analysis(self, run_id: str, primary_failure: str, root_cause: str, failed_tests: int = 0, attempts: int = 1, resolution_hints: str = "", details: Dict[str, Any] | None = None) -> FailureAnalysisModel:
         analysis = FailureAnalysisModel(
             run_id=run_id,
             primary_failure=primary_failure,

@@ -34,7 +34,7 @@ class IterativeCodingAgent(BaseAgent):
         on_event: EventCallback = None
     ) -> AgentRunResult:
         
-        async def emit(event_type: str, msg: str, details: Dict[str, Any] = None):
+        async def emit(event_type: str, msg: str, details: Dict[str, Any] | None = None):
             if on_event:
                 await on_event(event_type, msg, details or {})
 
