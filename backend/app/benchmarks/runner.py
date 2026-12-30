@@ -89,7 +89,7 @@ class BenchmarkRunner:
             }
         )
 
-        async def emit_event(event_type: str, message: str, details: Dict[str, Any] = None):
+        async def emit_event(event_type: str, message: str, details: Dict[str, Any] | None = None):
             det = details or {}
             event_obj = self.run_repo.add_event(
                 run_id=actual_run_id,

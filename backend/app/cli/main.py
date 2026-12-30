@@ -131,7 +131,7 @@ def run_cmd(
         console.print(f"[bold cyan]Starting benchmark evaluation run on '{benchmark}'...[/bold cyan]")
 
         async def console_event_listener(event: dict):
-            ev_type = event.get("event_type")
+            ev_type = event.get("event_type") or ""
             msg = event.get("message")
             if "started" in ev_type:
                 console.print(f"[dim]{ev_type}[/dim] ➔ {msg}")
@@ -300,8 +300,7 @@ def compare_cmd(run_ids: List[str] = typer.Argument(..., help="List of run IDs t
     db = SessionLocal()
     try:
         repo = RunRepository(db)
-        runs = [repo.get_run(rid) for rid in run_ids]
-        runs = [r for r in runs if r is not None]
+        runs = [run for rid in run_ids if (run := repo.get_run(rid)) is not None]
 
         if not runs:
             console.print("[red]No matching runs found.[/red]")

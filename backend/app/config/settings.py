@@ -57,7 +57,7 @@ class Settings(BaseSettings):
 
 
 # Pricing metadata per 1M tokens (Configurable, not hardcoded into business logic)
-PROVIDER_PRICING: Dict[str, Dict[str, float]] = {
+PROVIDER_PRICING: Dict[str, Dict[str, float | Dict[str, float]]] = {
     "ollama": {
         "input_cost_per_million": 0.0,
         "output_cost_per_million": 0.0,

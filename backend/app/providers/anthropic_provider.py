@@ -41,7 +41,7 @@ class AnthropicProvider(BaseModelProvider):
                     ]
                 })
             elif m.role == "assistant" and m.tool_calls:
-                blocks = []
+                blocks: List[Dict[str, Any]] = []
                 if m.content:
                     blocks.append({"type": "text", "text": m.content})
                 for tc in m.tool_calls:

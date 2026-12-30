@@ -67,7 +67,9 @@ dev = [
     "pytest>=8.1.0",
     "pytest-asyncio>=0.23.5",
     "ruff>=0.3.0",
-    "mypy>=1.9.0"
+    "mypy>=1.9.0",
+    "types-docker",
+    "types-PyYAML"
 ]
 
 [project.scripts]
@@ -83,6 +85,10 @@ Organization = "https://github.com/PicadoLabs"
 [tool.setuptools.packages.find]
 where = ["backend"]
 include = ["app*"]
+
+[tool.mypy]
+mypy_path = "backend"
+explicit_package_bases = true
 
 [tool.ruff]
 line-length = 100
