@@ -123,7 +123,7 @@ class OllamaProvider(BaseModelProvider):
                     if name in tool_names:
                         args = obj.get("arguments") or obj.get("parameters") or obj.get("input") or {}
                         calls.append(ToolCall(name=name, arguments=args))
-            except (json.JSONDecodeError, TypeError, ValueError):
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 pass
 
         if calls:
@@ -141,7 +141,7 @@ class OllamaProvider(BaseModelProvider):
                         calls.append(ToolCall(name=name, arguments=args))
                     elif "path" in obj and "content" in obj and "write_file" in tool_names:
                         calls.append(ToolCall(name="write_file", arguments={"path": obj["path"], "content": obj["content"]}))
-            except (json.JSONDecodeError, TypeError, ValueError):
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 continue
 
         if calls:
@@ -157,7 +157,7 @@ class OllamaProvider(BaseModelProvider):
                     if name in tool_names:
                         args = obj.get("arguments") or obj.get("parameters") or obj.get("input") or {}
                         calls.append(ToolCall(name=name, arguments=args))
-            except (json.JSONDecodeError, TypeError, ValueError):
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 continue
 
         return calls

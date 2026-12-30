@@ -91,7 +91,7 @@ class OpenAIProvider(BaseModelProvider):
             fn = tc.get("function", {})
             try:
                 args = json.loads(fn.get("arguments", "{}"))
-            except (json.JSONDecodeError, TypeError):
+            except (ValueError, TypeError, RecursionError):
                 args = {"raw": fn.get("arguments", "")}
             parsed_tool_calls.append(ToolCall(
                 id=tc.get("id"),

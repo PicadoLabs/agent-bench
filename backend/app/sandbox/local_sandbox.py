@@ -151,5 +151,5 @@ class LocalSandbox(BaseSandbox):
         try:
             if self.root_path.exists():
                 shutil.rmtree(self.root_path, ignore_errors=True)
-        except OSError:
+        except (OSError, RecursionError):
             pass

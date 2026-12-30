@@ -4,6 +4,7 @@ from typing import Any
 
 from app.providers.base import ToolDefinition
 from app.sandbox.base import BaseSandbox
+from app.sandbox.local_sandbox import SecurityError
 from pydantic import BaseModel
 
 
@@ -159,7 +160,7 @@ class ToolRegistry:
                                 matches.append({"file": f, "line_number": line_no, "line": line.strip()})
                                 if len(matches) >= 50:
                                     break
-                    except (OSError, re.error, UnicodeDecodeError):
+                    except (OSError, SecurityError, re.error, UnicodeDecodeError):
                         continue
                 duration = time.time() - start_t
                 return ToolExecutionResult(

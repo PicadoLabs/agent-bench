@@ -94,7 +94,7 @@ async def system_doctor():
             if res.status_code == 200:
                 ollama_ok = True
                 ollama_models = [m.get("name") for m in res.json().get("models", [])]
-    except (httpx.HTTPError, OSError, ValueError):
+    except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError):
         ollama_ok = False
 
     # Check Docker
