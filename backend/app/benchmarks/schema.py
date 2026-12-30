@@ -1,4 +1,4 @@
-from typing import Dict, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -10,7 +10,7 @@ class RepositoryConfig(BaseModel):
 
 class TaskConfig(BaseModel):
     prompt: str
-    constraints: Optional[str] = None
+    constraints: str | None = None
 
 
 class EvaluationConfig(BaseModel):
@@ -29,11 +29,11 @@ class ScoringWeights(BaseModel):
 class BenchmarkTaskYAML(BaseModel):
     id: str
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     category: str = "Bug Fixing"
     difficulty: str = "Medium"
     repository: RepositoryConfig
     task: TaskConfig
     evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
     scoring: ScoringWeights = Field(default_factory=ScoringWeights)
-    env: Optional[Dict[str, str]] = None
+    env: dict[str, str] | None = None

@@ -1,12 +1,11 @@
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from app.storage.models import Base
 from app.benchmarks.loader import BenchmarkLoader
 from app.benchmarks.runner import BenchmarkRunner
-from app.providers.mock_provider import MockProvider
 from app.providers.base import LLMResponse, ToolCall
-
+from app.providers.mock_provider import MockProvider
+from app.storage.models import Base
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 CORRECT_SQL_BUILDER_CODE = """# query_builder.py - Fixed Parameterized SQL Query Builder
 from typing import List, Dict, Any, Tuple, Optional

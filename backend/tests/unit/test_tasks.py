@@ -1,8 +1,8 @@
+from app.benchmarks.loader import BenchmarkLoader
+from app.storage.models import Base
+from app.storage.repository import BenchmarkRepository
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.storage.models import Base
-from app.benchmarks.loader import BenchmarkLoader
-from app.storage.repository import BenchmarkRepository
 
 
 def test_load_all_yaml_tasks():

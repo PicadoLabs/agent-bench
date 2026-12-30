@@ -1,5 +1,6 @@
 import re
-from typing import Dict, Any, List, Optional
+from typing import Any
+
 from pydantic import BaseModel
 
 
@@ -9,7 +10,7 @@ class FailureAnalysisResult(BaseModel):
     failed_tests_count: int
     attempts_count: int
     resolution_hints: str
-    details: Dict[str, Any]
+    details: dict[str, Any]
 
 
 class FailureAnalyzer:
@@ -25,8 +26,8 @@ class FailureAnalyzer:
         stderr: str,
         failed_tests_count: int,
         retries_count: int,
-        error_message: Optional[str] = None,
-        tool_errors: Optional[List[str]] = None,
+        error_message: str | None = None,
+        tool_errors: list[str] | None = None,
         git_diff: str = ""
     ) -> FailureAnalysisResult:
         combined_output = f"{stdout}\n{stderr}\n{error_message or ''}".lower()

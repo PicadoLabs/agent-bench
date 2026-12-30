@@ -1,13 +1,13 @@
+import asyncio
 import os
 import time
-import asyncio
 from pathlib import Path
-from typing import Dict, Optional, List
+
 import docker
-from docker.errors import NotFound
-from docker.models.containers import Container
 from app.config.settings import get_settings
 from app.sandbox.base import BaseSandbox, CommandResult
+from docker.errors import NotFound
+from docker.models.containers import Container
 
 
 class DockerSandbox(BaseSandbox):
@@ -29,8 +29,8 @@ class DockerSandbox(BaseSandbox):
         self.image = image
         self.network_disabled = network_disabled
         self.settings = get_settings()
-        self.client: Optional[docker.DockerClient] = None
-        self.container: Optional[Container] = None
+        self.client: docker.DockerClient | None = None
+        self.container: Container | None = None
         self.container_name = f"agentbench-run-{run_id.lower().replace('_', '-')}"
         self.root_path = Path(os.path.abspath(workspace_path)).resolve()
 
@@ -76,7 +76,7 @@ class DockerSandbox(BaseSandbox):
             remove=False
         )
 
-    async def execute_command(self, command: str, timeout_seconds: Optional[int] = None, env: Optional[Dict[str, str]] = None) -> CommandResult:
+    async def execute_command(self, command: str, timeout_seconds: int | None = None, env: dict[str, str] | None = None) -> CommandResult:
         timeout = timeout_seconds or self.timeout_seconds
         loop = asyncio.get_running_loop()
         start_t = time.time()
@@ -131,13 +131,13 @@ class DockerSandbox(BaseSandbox):
                 duration_seconds=round(duration, 2),
                 timed_out=True
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — return Docker exec errors in CommandResult
             duration = time.time() - start_t
             return CommandResult(
                 command=command,
                 exit_code=-1,
                 stdout="",
-                stderr=f"Docker exec error: {str(e)}",
+                stderr=f"Docker exec error: {e!s}",
                 duration_seconds=round(duration, 2),
                 timed_out=False
             )
@@ -163,7 +163,7 @@ class DockerSandbox(BaseSandbox):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
 
-    async def list_files(self, relative_path: str = ".") -> List[str]:
+    async def list_files(self, relative_path: str = ".") -> list[str]:
         file_list = []
         for root, dirs, files in os.walk(self.root_path):
             dirs[:] = [d for d in dirs if d not in [".git", "__pycache__", ".pytest_cache", "venv", ".venv"]]
@@ -189,6 +189,6 @@ class DockerSandbox(BaseSandbox):
             try:
                 self.container.stop(timeout=2)
                 self.container.remove(force=True)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 — best-effort container cleanup
                 pass
             self.container = None

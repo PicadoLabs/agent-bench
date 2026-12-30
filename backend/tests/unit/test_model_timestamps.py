@@ -10,10 +10,9 @@ def test_utcnow_is_timezone_aware_utc():
 
 
 def test_created_at_default_set_on_insert():
+    from app.storage.models import Base, BenchmarkModel
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
-
-    from app.storage.models import Base, BenchmarkModel
 
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)

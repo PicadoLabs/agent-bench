@@ -1,7 +1,8 @@
 import json
-from typing import Dict, Any, List, Optional
-from app.agents.base import BaseAgent, AgentRunResult, EventCallback
-from app.agents.tools import ToolRegistry, ToolExecutionResult
+from typing import Any
+
+from app.agents.base import AgentRunResult, BaseAgent, EventCallback
+from app.agents.tools import ToolExecutionResult, ToolRegistry
 from app.providers.base import LLMMessage
 from app.sandbox.base import BaseSandbox
 
@@ -29,12 +30,12 @@ class IterativeCodingAgent(BaseAgent):
         self,
         task_prompt: str,
         sandbox: BaseSandbox,
-        constraints: Optional[str] = None,
+        constraints: str | None = None,
         test_command: str = "pytest",
         on_event: EventCallback = None
     ) -> AgentRunResult:
         
-        async def emit(event_type: str, msg: str, details: Dict[str, Any] | None = None):
+        async def emit(event_type: str, msg: str, details: dict[str, Any] | None = None):
             if on_event:
                 await on_event(event_type, msg, details or {})
 
@@ -46,7 +47,7 @@ class IterativeCodingAgent(BaseAgent):
             user_prompt += f"\nConstraints:\n{constraints}\n"
         user_prompt += f"\nEvaluation Test Command: {test_command}\n"
 
-        messages: List[LLMMessage] = [
+        messages: list[LLMMessage] = [
             LLMMessage(role="system", content=SYSTEM_PROMPT),
             LLMMessage(role="user", content=user_prompt)
         ]
@@ -73,8 +74,8 @@ class IterativeCodingAgent(BaseAgent):
                         temperature=0.2,
                         max_tokens=4096
                     )
-                except Exception as e:
-                    await emit("agent_error", f"Model generation error: {str(e)}", {"error": str(e)})
+                except Exception as e:  # noqa: BLE001 — report provider errors as CRASHED result
+                    await emit("agent_error", f"Model generation error: {e!s}", {"error": str(e)})
                     return AgentRunResult(
                         success=False,
                         status="CRASHED",
@@ -85,7 +86,7 @@ class IterativeCodingAgent(BaseAgent):
                         output_tokens=total_output_tokens,
                         total_tokens=total_input_tokens + total_output_tokens,
                         final_output="",
-                        error_message=f"Model generation failed: {str(e)}",
+                        error_message=f"Model generation failed: {e!s}",
                         git_diff=await sandbox.get_git_diff()
                     )
 
@@ -164,8 +165,8 @@ class IterativeCodingAgent(BaseAgent):
                 git_diff=git_diff
             )
 
-        except Exception as e:
-            await emit("agent_error", f"Agent execution crashed: {str(e)}", {"error": str(e)})
+        except Exception as e:  # noqa: BLE001 — convert agent failures into CRASHED result
+            await emit("agent_error", f"Agent execution crashed: {e!s}", {"error": str(e)})
             return AgentRunResult(
                 success=False,
                 status="CRASHED",

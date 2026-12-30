@@ -1,12 +1,19 @@
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, WebSocket, WebSocketDisconnect
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from typing import Annotated, Any
 
-from app.storage.database import get_db, SessionLocal
-from app.storage.repository import RunRepository
-from app.benchmarks.runner import BenchmarkRunner
 from app.api.websocket import ws_manager
+from app.benchmarks.runner import BenchmarkRunner
+from app.storage.database import SessionLocal, get_db
+from app.storage.repository import RunRepository
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 
@@ -14,9 +21,9 @@ router = APIRouter(prefix="/api/runs", tags=["runs"])
 class StartRunRequest(BaseModel):
     benchmark_id: str
     agent_name: str = "IterativeCodingAgent"
-    model_name: Optional[str] = None
-    provider_name: Optional[str] = None
-    sandbox_runtime: Optional[str] = None
+    model_name: str | None = None
+    provider_name: str | None = None
+    sandbox_runtime: str | None = None
     enable_llm_judge: bool = False
 
 
@@ -26,7 +33,7 @@ async def run_benchmark_in_background(run_id: str, payload: StartRunRequest):
     try:
         runner = BenchmarkRunner(db)
         
-        async def broadcast_event(event_dict: Dict[str, Any]):
+        async def broadcast_event(event_dict: dict[str, Any]):
             await ws_manager.broadcast_event(run_id, event_dict)
 
         await runner.execute_run(
@@ -39,14 +46,14 @@ async def run_benchmark_in_background(run_id: str, payload: StartRunRequest):
             enable_llm_judge=payload.enable_llm_judge,
             broadcaster=broadcast_event
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — log background task failures instead of crashing worker
         print(f"[RunBackground] Error running {run_id}: {e}")
     finally:
         db.close()
 
 
 @router.post("")
-async def start_run(payload: StartRunRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+async def start_run(payload: StartRunRequest, background_tasks: BackgroundTasks, db: Annotated[Session, Depends(get_db)]):
     """Initiates an asynchronous benchmark run and returns the run_id."""
     repo = RunRepository(db)
     run_id = repo.generate_run_id()
@@ -65,12 +72,12 @@ async def start_run(payload: StartRunRequest, background_tasks: BackgroundTasks,
 
 @router.get("")
 def list_runs(
+    db: Annotated[Session, Depends(get_db)],
     limit: int = 50,
     offset: int = 0,
-    benchmark_id: Optional[str] = None,
-    agent_name: Optional[str] = None,
-    model_name: Optional[str] = None,
-    db: Session = Depends(get_db)
+    benchmark_id: str | None = None,
+    agent_name: str | None = None,
+    model_name: str | None = None,
 ):
     """List runs with optional filtering."""
     repo = RunRepository(db)
@@ -102,7 +109,7 @@ def list_runs(
 
 
 @router.get("/{run_id}")
-def get_run_details(run_id: str, db: Session = Depends(get_db)):
+def get_run_details(run_id: str, db: Annotated[Session, Depends(get_db)]):
     """Fetch complete run details, including events, tool calls, tests, score breakdown, and failure analysis."""
     repo = RunRepository(db)
     run = repo.get_run(run_id)
@@ -196,7 +203,7 @@ def get_run_details(run_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{run_id}/diff")
-def get_run_diff(run_id: str, db: Session = Depends(get_db)):
+def get_run_diff(run_id: str, db: Annotated[Session, Depends(get_db)]):
     repo = RunRepository(db)
     run = repo.get_run(run_id)
     if not run:
@@ -205,7 +212,7 @@ def get_run_diff(run_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{run_id}/events")
-def get_run_events(run_id: str, db: Session = Depends(get_db)):
+def get_run_events(run_id: str, db: Annotated[Session, Depends(get_db)]):
     repo = RunRepository(db)
     run = repo.get_run(run_id)
     if not run:
@@ -232,5 +239,5 @@ async def websocket_run_stream(websocket: WebSocket, run_id: str):
             await websocket.receive_text()
     except WebSocketDisconnect:
         ws_manager.disconnect(run_id, websocket)
-    except Exception:
+    except Exception:  # noqa: BLE001 — ensure socket is always disconnected on errors
         ws_manager.disconnect(run_id, websocket)

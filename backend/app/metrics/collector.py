@@ -1,5 +1,5 @@
-from pydantic import BaseModel
 from app.config.settings import PROVIDER_PRICING
+from pydantic import BaseModel
 
 
 class RunMetrics(BaseModel):

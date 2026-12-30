@@ -1,6 +1,6 @@
 import pytest
-from app.providers.mock_provider import MockProvider
 from app.providers.base import LLMMessage
+from app.providers.mock_provider import MockProvider
 
 
 @pytest.mark.asyncio

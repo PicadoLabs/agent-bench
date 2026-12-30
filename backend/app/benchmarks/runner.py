@@ -1,24 +1,39 @@
+import asyncio
 import shutil
+import subprocess
 import time
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, Optional, Callable, Awaitable
-from sqlalchemy.orm import Session
+from typing import Any
 
-from app.config.settings import get_settings
+from app.agents.factory import get_agent
 from app.benchmarks.loader import BenchmarkLoader
+from app.config.settings import get_settings
+from app.evaluation.evaluator import EvaluationOutcome, ObjectiveEvaluator
+from app.evaluation.llm_judge import LLMJudge
+from app.failure_analysis.analyzer import FailureAnalyzer
+from app.metrics.collector import MetricsCollector
 from app.providers.factory import get_provider
 from app.sandbox.factory import get_sandbox
-from app.agents.factory import get_agent
-from app.evaluation.evaluator import ObjectiveEvaluator, EvaluationOutcome
-from app.evaluation.llm_judge import LLMJudge
 from app.scoring.engine import ScoringEngine
-from app.metrics.collector import MetricsCollector
-from app.failure_analysis.analyzer import FailureAnalyzer
-from app.storage.repository import RunRepository, BenchmarkRepository
+from app.storage.repository import BenchmarkRepository, RunRepository
+from sqlalchemy.orm import Session
 
 # Live event callback for WebSocket broadcasting: async (event_data: dict) -> None
-EventBroadcaster = Optional[Callable[[Dict[str, Any]], Awaitable[None]]]
+EventBroadcaster = Callable[[dict[str, Any]], Awaitable[None]] | None
+
+
+def _init_git_repo(workspace_dir: Path) -> None:
+    """Initialize a local git repo inside the workspace for diff tracking."""
+    try:
+        subprocess.run(["git", "init"], cwd=str(workspace_dir), capture_output=True, check=False)
+        subprocess.run(["git", "config", "user.name", "AgentBench"], cwd=str(workspace_dir), capture_output=True, check=False)
+        subprocess.run(["git", "config", "user.email", "agent@agentbench.local"], cwd=str(workspace_dir), capture_output=True, check=False)
+        subprocess.run(["git", "add", "-A"], cwd=str(workspace_dir), capture_output=True, check=False)
+        subprocess.run(["git", "commit", "-m", "Initial commit"], cwd=str(workspace_dir), capture_output=True, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 class BenchmarkRunner:
@@ -36,13 +51,13 @@ class BenchmarkRunner:
         self,
         benchmark_id: str,
         agent_name: str = "IterativeCodingAgent",
-        model_name: Optional[str] = None,
-        provider_name: Optional[str] = None,
-        run_id: Optional[str] = None,
-        sandbox_runtime: Optional[str] = None,
+        model_name: str | None = None,
+        provider_name: str | None = None,
+        run_id: str | None = None,
+        sandbox_runtime: str | None = None,
         enable_llm_judge: bool = False,
         broadcaster: EventBroadcaster = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         
         # 1. Load benchmark & task
         bench_repo = BenchmarkRepository(self.db)
@@ -89,7 +104,7 @@ class BenchmarkRunner:
             }
         )
 
-        async def emit_event(event_type: str, message: str, details: Dict[str, Any] | None = None):
+        async def emit_event(event_type: str, message: str, details: dict[str, Any] | None = None):
             det = details or {}
             event_obj = self.run_repo.add_event(
                 run_id=actual_run_id,
@@ -108,7 +123,7 @@ class BenchmarkRunner:
                         "details": det,
                         "timestamp": event_obj.timestamp.isoformat()
                     })
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 — broadcaster failures must not abort benchmark runs
                     pass
 
         await emit_event("benchmark_started", f"Benchmark {benchmark_db.name} ({actual_run_id}) initiated.")
@@ -132,15 +147,7 @@ class BenchmarkRunner:
                     shutil.copy2(item, dest)
 
         # Initialize local git repository in workspace for diff tracking
-        try:
-            import subprocess
-            subprocess.run(["git", "init"], cwd=str(workspace_dir), capture_output=True, check=False)
-            subprocess.run(["git", "config", "user.name", "AgentBench"], cwd=str(workspace_dir), capture_output=True, check=False)
-            subprocess.run(["git", "config", "user.email", "agent@agentbench.local"], cwd=str(workspace_dir), capture_output=True, check=False)
-            subprocess.run(["git", "add", "-A"], cwd=str(workspace_dir), capture_output=True, check=False)
-            subprocess.run(["git", "commit", "-m", "Initial commit"], cwd=str(workspace_dir), capture_output=True, check=False)
-        except Exception:
-            pass
+        await asyncio.to_thread(_init_git_repo, workspace_dir)
         
         await emit_event("repository_prepared", f"Repository {source_repo_path.name} loaded into sandbox.", {"path": str(workspace_dir)})
 
@@ -168,7 +175,7 @@ class BenchmarkRunner:
         await emit_event("agent_started", f"Agent {agent_name} started execution.", {"model": actual_model, "provider": actual_provider})
 
         # Agent execution event dispatcher
-        async def on_agent_event(event_type: str, msg: str, details: Dict[str, Any]):
+        async def on_agent_event(event_type: str, msg: str, details: dict[str, Any]):
             await emit_event(event_type, msg, details)
             if event_type == "tool_result":
                 self.run_repo.add_tool_call(
@@ -190,9 +197,9 @@ class BenchmarkRunner:
                 test_command=task_db.evaluation_command,
                 on_event=on_agent_event
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — record unexpected agent crashes and still run evaluation
             agent_result = None
-            await emit_event("agent_crashed", f"Agent crashed unexpectedly: {str(e)}", {"error": str(e)})
+            await emit_event("agent_crashed", f"Agent crashed unexpectedly: {e!s}", {"error": str(e)})
 
         # 7. Post-execution Objective Evaluation
         self.run_repo.update_run_status(actual_run_id, "TESTING")

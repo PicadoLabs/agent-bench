@@ -1,7 +1,8 @@
 import time
-from pydantic import BaseModel
+
+from app.evaluation.test_parser import ParsedTestOutput, TestOutputParser
 from app.sandbox.base import BaseSandbox, CommandResult
-from app.evaluation.test_parser import TestOutputParser, ParsedTestOutput
+from pydantic import BaseModel
 
 
 class EvaluationOutcome(BaseModel):

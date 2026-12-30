@@ -9,10 +9,10 @@ import sys
 # Add backend to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.storage.database import init_db, SessionLocal
 from app.benchmarks.loader import BenchmarkLoader
 from app.benchmarks.runner import BenchmarkRunner
 from app.config.settings import get_settings
+from app.storage.database import SessionLocal, init_db
 
 BENCHMARK_IDS = [
     "fix-auth-jwt",
@@ -57,7 +57,7 @@ async def main():
             passed = run_data.get("passed_tests", 0)
             total = run_data.get("total_tests", 0)
             print(f"     Status: {run_data['status']} | Score: {score}/100 | Tests: {passed}/{total} | Duration: {duration}s")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — report error and continue remaining validation benchmarks
             print(f"     Error on {b_id}: {e}")
 
     # 2. Run selected tasks on BaselineAgent
@@ -75,7 +75,7 @@ async def main():
             passed = run_data.get("passed_tests", 0)
             total = run_data.get("total_tests", 0)
             print(f"     Status: {run_data['status']} | Score: {score}/100 | Tests: {passed}/{total}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — report error and continue remaining validation benchmarks
             print(f"     Error on {b_id}: {e}")
 
     # 3. Run selected tasks on FastPatchAgent
@@ -93,7 +93,7 @@ async def main():
             passed = run_data.get("passed_tests", 0)
             total = run_data.get("total_tests", 0)
             print(f"     Status: {run_data['status']} | Score: {score}/100 | Tests: {passed}/{total}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — report error and continue remaining validation benchmarks
             print(f"     Error on {b_id}: {e}")
 
     db.close()
