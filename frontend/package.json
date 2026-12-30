@@ -14,7 +14,7 @@
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.8",
     "lucide-react": "^0.378.0",
-    "recharts": "^2.12.7",
+    "recharts": "^3.11.3",
     "clsx": "^2.1.1",
     "tailwind-merge": "^2.3.0"
   },
