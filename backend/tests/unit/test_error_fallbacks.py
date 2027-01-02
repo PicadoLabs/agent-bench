@@ -45,11 +45,12 @@ async def test_search_files_continues_after_runtime_error():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("error_mode", ["null_models", "invalid_url", "recursion_error"])
+@pytest.mark.parametrize("error_mode", ["null_models", "invalid_url", "recursion_error", "missing_socksio"])
 async def test_system_doctor_handles_ollama_errors(error_mode: str):
     class FakeClient:
         def __init__(self, *args, **kwargs):
-            pass
+            if error_mode == "missing_socksio":
+                raise ImportError("Using SOCKS proxy, but the 'socksio' package is not installed.")
 
         async def __aenter__(self):
             return self
@@ -74,6 +75,7 @@ async def test_system_doctor_handles_ollama_errors(error_mode: str):
     ):
         report = await system_doctor()
     assert report["ollama_available"] is False
+    assert report["status"] == "healthy"
 
 
 def test_ollama_extract_json_skips_recursion_error():
@@ -208,3 +210,16 @@ async def test_openai_is_available_handles_invalid_url():
 
     with patch("app.providers.openai_provider.httpx.AsyncClient", FakeClient):
         assert await provider.is_available() is False
+
+
+def test_cli_doctor_handles_missing_socksio_and_continues():
+    from app.cli.main import doctor_cmd
+
+    init_db_mock = MagicMock()
+    with (
+        patch("httpx.get", side_effect=ImportError("Using SOCKS proxy, but the 'socksio' package is not installed.")),
+        patch("app.cli.main.is_docker_available", return_value=False),
+        patch("app.cli.main.init_db", init_db_mock),
+    ):
+        doctor_cmd()
+    init_db_mock.assert_called_once()

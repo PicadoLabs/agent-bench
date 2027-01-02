@@ -58,7 +58,7 @@ def doctor_cmd():
             console.print(f"[bold green][OK][/bold green] Ollama service connected ({len(models)} local models found: {', '.join(models[:3])})")
         else:
             console.print(f"[bold yellow][!][/bold yellow] Ollama responded with status {res.status_code}")
-    except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError, RecursionError):
+    except (httpx.HTTPError, httpx.InvalidURL, ImportError, OSError, ValueError, TypeError, AttributeError, RecursionError):
         console.print(f"[bold yellow][!][/bold yellow] Ollama not running at {settings.ollama_base_url} (Free mode ready when Ollama started)")
 
     # 4. Database
@@ -118,9 +118,15 @@ def list_cmd():
 def run_cmd(
     benchmark: str = typer.Option(..., "--benchmark", "-b", help="Benchmark ID to run"),
     agent: str = typer.Option("IterativeCodingAgent", "--agent", "-a", help="Agent name"),
-    model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name"),  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="Provider name (ollama, mock, openai, etc.)"),  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
-    runtime: Optional[str] = typer.Option(None, "--runtime", "-r", help="Sandbox runtime (docker or local)"),  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+    model: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--model", "-m", help="Model name"
+    ),
+    provider: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--provider", "-p", help="Provider name (ollama, mock, openai, etc.)"
+    ),
+    runtime: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--runtime", "-r", help="Sandbox runtime (docker or local)"
+    ),
     judge: bool = typer.Option(False, "--judge", help="Enable AI LLM Judge")
 ):
     """Execute a benchmark evaluation run."""
