@@ -20,7 +20,7 @@ class OpenAIProvider(BaseModelProvider):
             async with httpx.AsyncClient(timeout=3.0) as client:
                 res = await client.get(f"{self.base_url}/models", headers={"Authorization": f"Bearer {self.api_key}"})
                 return res.status_code == 200
-        except (httpx.HTTPError, OSError, ValueError):
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError):
             return False
 
     async def generate(

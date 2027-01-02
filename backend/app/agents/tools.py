@@ -160,7 +160,7 @@ class ToolRegistry:
                                 matches.append({"file": f, "line_number": line_no, "line": line.strip()})
                                 if len(matches) >= 50:
                                     break
-                    except (OSError, SecurityError, re.error, UnicodeDecodeError):
+                    except (OSError, RuntimeError, SecurityError, re.error, UnicodeDecodeError):
                         continue
                 duration = time.time() - start_t
                 return ToolExecutionResult(

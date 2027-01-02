@@ -58,7 +58,7 @@ def doctor_cmd():
             console.print(f"[bold green][OK][/bold green] Ollama service connected ({len(models)} local models found: {', '.join(models[:3])})")
         else:
             console.print(f"[bold yellow][!][/bold yellow] Ollama responded with status {res.status_code}")
-    except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError):
+    except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError, RecursionError):
         console.print(f"[bold yellow][!][/bold yellow] Ollama not running at {settings.ollama_base_url} (Free mode ready when Ollama started)")
 
     # 4. Database

@@ -23,7 +23,7 @@ class OllamaProvider(BaseModelProvider):
                     model_base = self.model_name.split(":")[0]
                     return any(model_base in m for m in models) or len(models) > 0
                 return False
-        except (httpx.HTTPError, OSError, ValueError):
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError, RecursionError):
             return False
 
     async def generate(

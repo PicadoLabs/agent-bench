@@ -28,7 +28,24 @@ async def test_search_files_continues_after_security_error():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("error_mode", ["null_models", "invalid_url"])
+async def test_search_files_continues_after_runtime_error():
+    sandbox = MagicMock()
+    sandbox.list_files = AsyncMock(return_value=["loop.py", "ok.py"])
+
+    async def fake_read(path: str) -> str:
+        if path == "loop.py":
+            raise RuntimeError("Symlink loop from '/workspace/loop.py'")
+        return "needle = 1\n"
+
+    sandbox.read_file = AsyncMock(side_effect=fake_read)
+    res = await ToolRegistry.execute_tool(sandbox=sandbox, tool_name="search_files", arguments={"query": "needle"})
+    assert res.success is True
+    assert res.output["count"] == 1
+    assert res.output["matches"][0]["file"] == "ok.py"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error_mode", ["null_models", "invalid_url", "recursion_error"])
 async def test_system_doctor_handles_ollama_errors(error_mode: str):
     class FakeClient:
         def __init__(self, *args, **kwargs):
@@ -45,7 +62,10 @@ async def test_system_doctor_handles_ollama_errors(error_mode: str):
                 raise httpx.InvalidURL("Invalid port")
             resp = MagicMock()
             resp.status_code = 200
-            resp.json.return_value = {"models": None}
+            if error_mode == "recursion_error":
+                resp.json.side_effect = RecursionError("maximum recursion depth exceeded")
+            else:
+                resp.json.return_value = {"models": None}
             return resp
 
     with (
@@ -135,3 +155,56 @@ async def test_local_sandbox_cleanup_handles_recursion_error(tmp_path):
     sandbox = LocalSandbox(workspace_path=str(tmp_path), run_id="rec-test")
     with patch("app.sandbox.local_sandbox.shutil.rmtree", side_effect=RecursionError("too deep")):
         await sandbox.cleanup()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["null_models", "json_array", "recursion_error", "invalid_url"])
+async def test_ollama_is_available_handles_malformed_responses(mode: str):
+    provider = OllamaProvider()
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url: str):
+            if mode == "invalid_url":
+                raise httpx.InvalidURL("Invalid port")
+            resp = MagicMock()
+            resp.status_code = 200
+            if mode == "null_models":
+                resp.json.return_value = {"models": None}
+            elif mode == "json_array":
+                resp.json.return_value = []
+            elif mode == "recursion_error":
+                resp.json.side_effect = RecursionError("maximum recursion depth exceeded")
+            return resp
+
+    with patch("app.providers.ollama_provider.httpx.AsyncClient", FakeClient):
+        assert await provider.is_available() is False
+
+
+@pytest.mark.asyncio
+async def test_openai_is_available_handles_invalid_url():
+    provider = OpenAIProvider(api_key="test-key", base_url="http://localhost:bad/v1")
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url: str, headers=None):
+            raise httpx.InvalidURL("Invalid port")
+
+    with patch("app.providers.openai_provider.httpx.AsyncClient", FakeClient):
+        assert await provider.is_available() is False
