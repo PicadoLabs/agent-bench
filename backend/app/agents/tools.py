@@ -1,17 +1,19 @@
-import time
 import re
-from typing import Dict, Any, List, Optional
-from pydantic import BaseModel
+import time
+from typing import Any
+
 from app.providers.base import ToolDefinition
 from app.sandbox.base import BaseSandbox
+from app.sandbox.local_sandbox import SecurityError
+from pydantic import BaseModel
 
 
 class ToolExecutionResult(BaseModel):
     tool_name: str
-    arguments: Dict[str, Any]
+    arguments: dict[str, Any]
     output: Any
     duration_seconds: float
-    error: Optional[str] = None
+    error: str | None = None
     success: bool = True
 
 
@@ -19,7 +21,7 @@ class ToolRegistry:
     """Registry of sandbox-bound tools available to benchmark agents."""
 
     @staticmethod
-    def get_tool_definitions() -> List[ToolDefinition]:
+    def get_tool_definitions() -> list[ToolDefinition]:
         return [
             ToolDefinition(
                 name="read_file",
@@ -106,7 +108,7 @@ class ToolRegistry:
         ]
 
     @staticmethod
-    async def execute_tool(sandbox: BaseSandbox, tool_name: str, arguments: Dict[str, Any]) -> ToolExecutionResult:
+    async def execute_tool(sandbox: BaseSandbox, tool_name: str, arguments: dict[str, Any]) -> ToolExecutionResult:
         start_t = time.time()
         try:
             if tool_name == "read_file":
@@ -158,7 +160,7 @@ class ToolRegistry:
                                 matches.append({"file": f, "line_number": line_no, "line": line.strip()})
                                 if len(matches) >= 50:
                                     break
-                    except Exception:
+                    except (OSError, RuntimeError, SecurityError, re.error, UnicodeDecodeError):
                         continue
                 duration = time.time() - start_t
                 return ToolExecutionResult(
@@ -236,7 +238,7 @@ class ToolRegistry:
                     success=False
                 )
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — return tool errors to the agent instead of crashing
             duration = time.time() - start_t
             return ToolExecutionResult(
                 tool_name=tool_name,

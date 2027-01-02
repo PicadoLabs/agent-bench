@@ -1,6 +1,6 @@
-from typing import Optional, Dict
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -17,11 +17,11 @@ class Settings(BaseSettings):
     ollama_base_url: str = Field(default="http://localhost:11434")
     
     # External API Keys (Optional)
-    openai_api_key: Optional[str] = Field(default=None)
-    anthropic_api_key: Optional[str] = Field(default=None)
-    gemini_api_key: Optional[str] = Field(default=None)
-    custom_api_base: Optional[str] = Field(default=None)
-    custom_api_key: Optional[str] = Field(default=None)
+    openai_api_key: str | None = Field(default=None)
+    anthropic_api_key: str | None = Field(default=None)
+    gemini_api_key: str | None = Field(default=None)
+    custom_api_base: str | None = Field(default=None)
+    custom_api_key: str | None = Field(default=None)
     
     # Persistence
     database_url: str = Field(default="sqlite:///./agentbench.db")
@@ -57,7 +57,7 @@ class Settings(BaseSettings):
 
 
 # Pricing metadata per 1M tokens (Configurable, not hardcoded into business logic)
-PROVIDER_PRICING: Dict[str, Dict[str, float | Dict[str, float]]] = {
+PROVIDER_PRICING: dict[str, dict[str, float | dict[str, float]]] = {
     "ollama": {
         "input_cost_per_million": 0.0,
         "output_cost_per_million": 0.0,

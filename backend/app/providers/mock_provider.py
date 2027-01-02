@@ -1,6 +1,7 @@
 import asyncio
-from typing import List, Dict, Any, Optional
-from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolDefinition, ToolCall
+from typing import Any
+
+from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolCall, ToolDefinition
 
 
 class MockProvider(BaseModelProvider):
@@ -9,7 +10,7 @@ class MockProvider(BaseModelProvider):
     Can be configured with scripted responses or intelligent fallback heuristics.
     """
 
-    def __init__(self, model_name: str = "mock-coder", script: Optional[List[LLMResponse]] = None, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, model_name: str = "mock-coder", script: list[LLMResponse] | None = None, config: dict[str, Any] | None = None):
         super().__init__(model_name, config)
         self.script = script or []
         self.call_count = 0
@@ -19,8 +20,8 @@ class MockProvider(BaseModelProvider):
 
     async def generate(
         self,
-        messages: List[LLMMessage],
-        tools: Optional[List[ToolDefinition]] = None,
+        messages: list[LLMMessage],
+        tools: list[ToolDefinition] | None = None,
         temperature: float = 0.2,
         max_tokens: int = 4096
     ) -> LLMResponse:

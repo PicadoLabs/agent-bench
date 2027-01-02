@@ -1,12 +1,13 @@
+from typing import Any
+
 import httpx
-from typing import List, Dict, Any, Optional
-from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolDefinition, ToolCall
+from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolCall, ToolDefinition
 
 
 class AnthropicProvider(BaseModelProvider):
     """Anthropic Claude provider with native tool use."""
 
-    def __init__(self, model_name: str = "claude-3-5-sonnet-20241022", api_key: Optional[str] = None, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, model_name: str = "claude-3-5-sonnet-20241022", api_key: str | None = None, config: dict[str, Any] | None = None):
         super().__init__(model_name, config)
         self.api_key = api_key
         self.base_url = "https://api.anthropic.com/v1"
@@ -16,8 +17,8 @@ class AnthropicProvider(BaseModelProvider):
 
     async def generate(
         self,
-        messages: List[LLMMessage],
-        tools: Optional[List[ToolDefinition]] = None,
+        messages: list[LLMMessage],
+        tools: list[ToolDefinition] | None = None,
         temperature: float = 0.2,
         max_tokens: int = 4096
     ) -> LLMResponse:
@@ -41,7 +42,7 @@ class AnthropicProvider(BaseModelProvider):
                     ]
                 })
             elif m.role == "assistant" and m.tool_calls:
-                blocks: List[Dict[str, Any]] = []
+                blocks: list[dict[str, Any]] = []
                 if m.content:
                     blocks.append({"type": "text", "text": m.content})
                 for tc in m.tool_calls:
@@ -55,7 +56,7 @@ class AnthropicProvider(BaseModelProvider):
             else:
                 anthropic_messages.append({"role": m.role, "content": m.content})
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": self.model_name,
             "messages": anthropic_messages,
             "max_tokens": max_tokens,
@@ -86,7 +87,7 @@ class AnthropicProvider(BaseModelProvider):
             data = res.json()
 
         content_text = ""
-        parsed_tool_calls: List[ToolCall] = []
+        parsed_tool_calls: list[ToolCall] = []
         for block in data.get("content", []):
             if block.get("type") == "text":
                 content_text += block.get("text", "")

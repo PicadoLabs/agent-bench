@@ -1,17 +1,18 @@
-from typing import Optional, Dict, Any
+from typing import Any
+
 from app.config.settings import get_settings
-from app.providers.base import BaseModelProvider
-from app.providers.ollama_provider import OllamaProvider
-from app.providers.openai_provider import OpenAIProvider
 from app.providers.anthropic_provider import AnthropicProvider
+from app.providers.base import BaseModelProvider
 from app.providers.gemini_provider import GeminiProvider
 from app.providers.mock_provider import MockProvider
+from app.providers.ollama_provider import OllamaProvider
+from app.providers.openai_provider import OpenAIProvider
 
 
 def get_provider(
-    provider_name: Optional[str] = None,
-    model_name: Optional[str] = None,
-    config: Optional[Dict[str, Any]] = None
+    provider_name: str | None = None,
+    model_name: str | None = None,
+    config: dict[str, Any] | None = None
 ) -> BaseModelProvider:
     """Factory to get configured ModelProvider instance."""
     settings = get_settings()

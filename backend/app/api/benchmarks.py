@@ -1,13 +1,13 @@
 import os
-from typing import Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from typing import Annotated
 
-from app.storage.database import get_db
-from app.storage.repository import BenchmarkRepository
 from app.benchmarks.loader import BenchmarkLoader
 from app.config.settings import get_settings
+from app.storage.database import get_db
+from app.storage.repository import BenchmarkRepository
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/benchmarks", tags=["benchmarks"])
 
@@ -15,20 +15,20 @@ router = APIRouter(prefix="/api/benchmarks", tags=["benchmarks"])
 class CreateBenchmarkRequest(BaseModel):
     id: str
     name: str
-    description: Optional[str] = ""
+    description: str | None = ""
     category: str = "Bug Fixing"
     difficulty: str = "Medium"
     repo_path: str
     repo_commit: str = "HEAD"
     prompt: str
-    constraints: Optional[str] = ""
+    constraints: str | None = ""
     evaluation_command: str = "pytest"
     evaluation_timeout: int = 120
-    scoring_weights: Optional[Dict[str, float]] = None
+    scoring_weights: dict[str, float] | None = None
 
 
 @router.get("")
-def list_benchmarks(db: Session = Depends(get_db)):
+def list_benchmarks(db: Annotated[Session, Depends(get_db)]):
     """List all available benchmarks and tasks."""
     repo = BenchmarkRepository(db)
     benchmarks = repo.get_all()
@@ -62,7 +62,7 @@ def list_benchmarks(db: Session = Depends(get_db)):
 
 
 @router.get("/{benchmark_id}")
-def get_benchmark(benchmark_id: str, db: Session = Depends(get_db)):
+def get_benchmark(benchmark_id: str, db: Annotated[Session, Depends(get_db)]):
     """Get single benchmark by ID."""
     repo = BenchmarkRepository(db)
     b = repo.get_by_id(benchmark_id)
@@ -89,7 +89,7 @@ def get_benchmark(benchmark_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("")
-def create_benchmark(payload: CreateBenchmarkRequest, db: Session = Depends(get_db)):
+def create_benchmark(payload: CreateBenchmarkRequest, db: Annotated[Session, Depends(get_db)]):
     """Create a new custom benchmark task."""
     repo = BenchmarkRepository(db)
     bench_data = {

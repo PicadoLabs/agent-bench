@@ -1,18 +1,18 @@
+import asyncio
 import os
 import sys
-import asyncio
-from typing import Optional, List
-import typer
-from rich.console import Console
-from rich.table import Table
-from rich.panel import Panel
+from typing import Annotated, Optional
 
-from app.config.settings import get_settings
-from app.storage.database import init_db, SessionLocal
-from app.storage.repository import BenchmarkRepository, RunRepository
+import typer
 from app.benchmarks.loader import BenchmarkLoader
 from app.benchmarks.runner import BenchmarkRunner
+from app.config.settings import get_settings
 from app.sandbox.factory import is_docker_available
+from app.storage.database import SessionLocal, init_db
+from app.storage.repository import BenchmarkRepository, RunRepository
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
 
 # Safe cross-platform console
 console = Console(safe_box=True, highlight=False)
@@ -58,14 +58,14 @@ def doctor_cmd():
             console.print(f"[bold green][OK][/bold green] Ollama service connected ({len(models)} local models found: {', '.join(models[:3])})")
         else:
             console.print(f"[bold yellow][!][/bold yellow] Ollama responded with status {res.status_code}")
-    except Exception:
+    except (httpx.HTTPError, httpx.InvalidURL, ImportError, OSError, ValueError, TypeError, AttributeError, RecursionError):
         console.print(f"[bold yellow][!][/bold yellow] Ollama not running at {settings.ollama_base_url} (Free mode ready when Ollama started)")
 
     # 4. Database
     try:
         init_db()
         console.print(f"[bold green][OK][/bold green] SQLite persistence ready ({settings.database_url})")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — report database initialization issues in doctor output
         console.print(f"[bold red][X][/bold red] Database error: {e}")
 
     # 5. API Keys
@@ -118,9 +118,15 @@ def list_cmd():
 def run_cmd(
     benchmark: str = typer.Option(..., "--benchmark", "-b", help="Benchmark ID to run"),
     agent: str = typer.Option("IterativeCodingAgent", "--agent", "-a", help="Agent name"),
-    model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name"),
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="Provider name (ollama, mock, openai, etc.)"),
-    runtime: Optional[str] = typer.Option(None, "--runtime", "-r", help="Sandbox runtime (docker or local)"),
+    model: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--model", "-m", help="Model name"
+    ),
+    provider: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--provider", "-p", help="Provider name (ollama, mock, openai, etc.)"
+    ),
+    runtime: Optional[str] = typer.Option(  # noqa: UP045 — Typer 0.9.0 requires Optional[str]
+        None, "--runtime", "-r", help="Sandbox runtime (docker or local)"
+    ),
     judge: bool = typer.Option(False, "--judge", help="Enable AI LLM Judge")
 ):
     """Execute a benchmark evaluation run."""
@@ -294,7 +300,7 @@ def inspect_cmd(run_id: str = typer.Argument(..., help="Run ID to inspect")):
 
 
 @cli_app.command("compare")
-def compare_cmd(run_ids: List[str] = typer.Argument(..., help="List of run IDs to compare")):
+def compare_cmd(run_ids: Annotated[list[str], typer.Argument(help="List of run IDs to compare")]):
     """Compare multiple benchmark runs side-by-side."""
     init_db()
     db = SessionLocal()

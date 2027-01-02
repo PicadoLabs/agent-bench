@@ -1,5 +1,5 @@
 import re
-from typing import List
+
 from pydantic import BaseModel
 
 
@@ -10,7 +10,7 @@ class ParsedTestOutput(BaseModel):
     errors: int = 0
     total: int = 0
     pass_rate: float = 0.0
-    failures_summary: List[str] = []
+    failures_summary: list[str] = []
     raw_stdout: str = ""
     raw_stderr: str = ""
 
@@ -60,7 +60,7 @@ class TestOutputParser:
         # Extract failed test names
         failures = []
         for line in stdout.splitlines():
-            if line.startswith("FAILED ") or line.startswith("ERROR "):
+            if line.startswith(("FAILED ", "ERROR ")):
                 failures.append(line.strip())
 
         total = passed + failed + errors + skipped

@@ -1,9 +1,9 @@
-import yaml
 from pathlib import Path
-from typing import List
-from sqlalchemy.orm import Session
+
+import yaml
 from app.benchmarks.schema import BenchmarkTaskYAML
 from app.storage.repository import BenchmarkRepository
+from sqlalchemy.orm import Session
 
 
 class BenchmarkLoader:
@@ -19,7 +19,7 @@ class BenchmarkLoader:
         return BenchmarkTaskYAML(**data)
 
     @staticmethod
-    def load_all_benchmarks(tasks_dir: str = "./benchmarks/tasks") -> List[BenchmarkTaskYAML]:
+    def load_all_benchmarks(tasks_dir: str = "./benchmarks/tasks") -> list[BenchmarkTaskYAML]:
         p = Path(tasks_dir)
         if not p.exists():
             return []
@@ -29,12 +29,12 @@ class BenchmarkLoader:
             try:
                 b = BenchmarkLoader.load_from_yaml(str(file))
                 benchmarks.append(b)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — skip malformed benchmark files while loading others
                 print(f"[BenchmarkLoader] Warning: failed to parse {file}: {e}")
         return benchmarks
 
     @staticmethod
-    def sync_benchmarks_to_db(db: Session, tasks_dir: str = "./benchmarks/tasks") -> List[str]:
+    def sync_benchmarks_to_db(db: Session, tasks_dir: str = "./benchmarks/tasks") -> list[str]:
         benchmarks = BenchmarkLoader.load_all_benchmarks(tasks_dir)
         repo = BenchmarkRepository(db)
         synced_ids = []

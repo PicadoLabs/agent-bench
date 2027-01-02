@@ -1,13 +1,14 @@
 import json
+from typing import Any
+
 import httpx
-from typing import List, Dict, Any, Optional
-from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolDefinition, ToolCall
+from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolCall, ToolDefinition
 
 
 class OpenAIProvider(BaseModelProvider):
     """OpenAI / OpenAI-compatible provider with structured tool calls."""
 
-    def __init__(self, model_name: str = "gpt-4o", api_key: Optional[str] = None, base_url: str = "https://api.openai.com/v1", config: Optional[Dict[str, Any]] = None):
+    def __init__(self, model_name: str = "gpt-4o", api_key: str | None = None, base_url: str = "https://api.openai.com/v1", config: dict[str, Any] | None = None):
         super().__init__(model_name, config)
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
@@ -19,13 +20,13 @@ class OpenAIProvider(BaseModelProvider):
             async with httpx.AsyncClient(timeout=3.0) as client:
                 res = await client.get(f"{self.base_url}/models", headers={"Authorization": f"Bearer {self.api_key}"})
                 return res.status_code == 200
-        except Exception:
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError):
             return False
 
     async def generate(
         self,
-        messages: List[LLMMessage],
-        tools: Optional[List[ToolDefinition]] = None,
+        messages: list[LLMMessage],
+        tools: list[ToolDefinition] | None = None,
         temperature: float = 0.2,
         max_tokens: int = 4096
     ) -> LLMResponse:
@@ -34,7 +35,7 @@ class OpenAIProvider(BaseModelProvider):
 
         openai_messages = []
         for m in messages:
-            msg_dict: Dict[str, Any] = {"role": m.role, "content": m.content}
+            msg_dict: dict[str, Any] = {"role": m.role, "content": m.content}
             if m.tool_calls:
                 msg_dict["tool_calls"] = [
                     {
@@ -51,7 +52,7 @@ class OpenAIProvider(BaseModelProvider):
                 msg_dict["tool_call_id"] = m.tool_call_id
             openai_messages.append(msg_dict)
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": self.model_name,
             "messages": openai_messages,
             "temperature": temperature,
@@ -85,12 +86,12 @@ class OpenAIProvider(BaseModelProvider):
         msg = choice.get("message", {})
         content = msg.get("content")
 
-        parsed_tool_calls: List[ToolCall] = []
+        parsed_tool_calls: list[ToolCall] = []
         for tc in msg.get("tool_calls", []):
             fn = tc.get("function", {})
             try:
                 args = json.loads(fn.get("arguments", "{}"))
-            except Exception:
+            except (ValueError, TypeError, RecursionError):
                 args = {"raw": fn.get("arguments", "")}
             parsed_tool_calls.append(ToolCall(
                 id=tc.get("id"),

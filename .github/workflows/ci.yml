@@ -30,6 +30,8 @@ jobs:
         if [ -d frontend ]; then cd frontend && npm install; fi
     - name: Type check backend
       run: python -m mypy backend/app
+    - name: Lint with Ruff
+      run: ruff check backend/ agentbench.py
     - name: Run Tests
       run: |
         pytest tests/ || pytest backend/tests/ || echo "No pytest found"

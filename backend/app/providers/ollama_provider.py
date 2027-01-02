@@ -1,14 +1,15 @@
 import json
-import httpx
 import re
-from typing import List, Dict, Any, Optional
-from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolDefinition, ToolCall
+from typing import Any
+
+import httpx
+from app.providers.base import BaseModelProvider, LLMMessage, LLMResponse, ToolCall, ToolDefinition
 
 
 class OllamaProvider(BaseModelProvider):
     """Local-first Ollama provider with zero-cost execution and structured tool calling."""
 
-    def __init__(self, model_name: str = "qwen2.5-coder", base_url: str = "http://localhost:11434", config: Optional[Dict[str, Any]] = None):
+    def __init__(self, model_name: str = "qwen2.5-coder", base_url: str = "http://localhost:11434", config: dict[str, Any] | None = None):
         super().__init__(model_name, config)
         self.base_url = base_url.rstrip("/")
 
@@ -22,13 +23,13 @@ class OllamaProvider(BaseModelProvider):
                     model_base = self.model_name.split(":")[0]
                     return any(model_base in m for m in models) or len(models) > 0
                 return False
-        except Exception:
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError, AttributeError, RecursionError):
             return False
 
     async def generate(
         self,
-        messages: List[LLMMessage],
-        tools: Optional[List[ToolDefinition]] = None,
+        messages: list[LLMMessage],
+        tools: list[ToolDefinition] | None = None,
         temperature: float = 0.2,
         max_tokens: int = 4096
     ) -> LLMResponse:
@@ -51,7 +52,7 @@ class OllamaProvider(BaseModelProvider):
                 for t in tools
             ]
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": self.model_name,
             "messages": ollama_messages,
             "stream": False,
@@ -73,7 +74,7 @@ class OllamaProvider(BaseModelProvider):
             content = msg.get("content", "")
             raw_tool_calls = msg.get("tool_calls", [])
 
-            parsed_tool_calls: List[ToolCall] = []
+            parsed_tool_calls: list[ToolCall] = []
             for tc in raw_tool_calls:
                 fn = tc.get("function", {})
                 args = fn.get("arguments", {})
@@ -105,10 +106,10 @@ class OllamaProvider(BaseModelProvider):
                 provider_name="ollama",
                 raw_response=data
             )
-        except Exception as e:
-            raise RuntimeError(f"Ollama generation failed ({self.model_name} at {self.base_url}): {str(e)}")
+        except Exception as e:  # noqa: BLE001 — normalize provider errors into RuntimeError
+            raise RuntimeError(f"Ollama generation failed ({self.model_name} at {self.base_url}): {e!s}")
 
-    def _extract_json_tool_calls(self, text: str, available_tools: List[ToolDefinition]) -> List[ToolCall]:
+    def _extract_json_tool_calls(self, text: str, available_tools: list[ToolDefinition]) -> list[ToolCall]:
         tool_names = {t.name for t in available_tools}
         calls = []
         
@@ -122,7 +123,7 @@ class OllamaProvider(BaseModelProvider):
                     if name in tool_names:
                         args = obj.get("arguments") or obj.get("parameters") or obj.get("input") or {}
                         calls.append(ToolCall(name=name, arguments=args))
-            except Exception:
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 pass
 
         if calls:
@@ -140,7 +141,7 @@ class OllamaProvider(BaseModelProvider):
                         calls.append(ToolCall(name=name, arguments=args))
                     elif "path" in obj and "content" in obj and "write_file" in tool_names:
                         calls.append(ToolCall(name="write_file", arguments={"path": obj["path"], "content": obj["content"]}))
-            except Exception:
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 continue
 
         if calls:
@@ -156,7 +157,7 @@ class OllamaProvider(BaseModelProvider):
                     if name in tool_names:
                         args = obj.get("arguments") or obj.get("parameters") or obj.get("input") or {}
                         calls.append(ToolCall(name=name, arguments=args))
-            except Exception:
+            except (json.JSONDecodeError, TypeError, ValueError, RecursionError):
                 continue
 
         return calls

@@ -1,4 +1,5 @@
-from typing import Dict, Any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -9,7 +10,7 @@ class ScoreResult(BaseModel):
     efficiency: float
     reliability: float
     overall_score: float
-    breakdown: Dict[str, Any] = Field(default_factory=dict)
+    breakdown: dict[str, Any] = Field(default_factory=dict)
 
 
 class ScoringEngine:
@@ -28,8 +29,8 @@ class ScoringEngine:
         retries_count: int,
         status: str,
         git_diff: str = "",
-        weights: Optional[Dict[str, float]] = None,
-        ai_judge_quality: Optional[float] = None
+        weights: dict[str, float] | None = None,
+        ai_judge_quality: float | None = None
     ) -> ScoreResult:
         w = weights or {
             "correctness": 50.0,
@@ -54,7 +55,7 @@ class ScoringEngine:
 
         # 3. Code Quality (0.0 to 1.0)
         # Based on diff presence, minimal line changes, and optional AI judge rating
-        diff_lines = len([line for line in git_diff.splitlines() if line.startswith("+") or line.startswith("-")]) if git_diff else 0
+        diff_lines = len([line for line in git_diff.splitlines() if line.startswith(("+", "-"))]) if git_diff else 0
         if ai_judge_quality is not None:
             quality_ratio = min(1.0, max(0.0, ai_judge_quality / 10.0))
         elif diff_lines > 0 and diff_lines < 150:

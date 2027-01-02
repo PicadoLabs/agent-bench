@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional, Callable, Awaitable
-from pydantic import BaseModel
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 from app.providers.base import BaseModelProvider
 from app.sandbox.base import BaseSandbox
+from pydantic import BaseModel
 
 
 class AgentRunResult(BaseModel):
@@ -15,12 +17,12 @@ class AgentRunResult(BaseModel):
     output_tokens: int = 0
     total_tokens: int = 0
     final_output: str = ""
-    error_message: Optional[str] = None
+    error_message: str | None = None
     git_diff: str = ""
 
 
 # Event callback type: async (event_type: str, message: str, details: dict) -> None
-EventCallback = Optional[Callable[[str, str, Dict[str, Any]], Awaitable[None]]]
+EventCallback = Callable[[str, str, dict[str, Any]], Awaitable[None]] | None
 
 
 class BaseAgent(ABC):
@@ -37,9 +39,8 @@ class BaseAgent(ABC):
         self,
         task_prompt: str,
         sandbox: BaseSandbox,
-        constraints: Optional[str] = None,
+        constraints: str | None = None,
         test_command: str = "pytest",
         on_event: EventCallback = None
     ) -> AgentRunResult:
         """Execute the agent loop on the task inside the given sandbox."""
-        pass

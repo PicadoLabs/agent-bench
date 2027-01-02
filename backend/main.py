@@ -1,17 +1,17 @@
 import os
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pathlib import Path
 
-from app.config.settings import get_settings
-from app.storage.database import init_db, SessionLocal
-from app.benchmarks.loader import BenchmarkLoader
 from app.api.benchmarks import router as benchmarks_router
-from app.api.runs import router as runs_router
 from app.api.leaderboard import router as leaderboard_router
+from app.api.runs import router as runs_router
 from app.api.system import router as system_router
+from app.benchmarks.loader import BenchmarkLoader
+from app.config.settings import get_settings
+from app.storage.database import SessionLocal, init_db
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 settings = get_settings()
 
@@ -64,7 +64,7 @@ if frontend_dist.exists():
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
         # Don't hijack API routes
-        if full_path.startswith("api/") or full_path.startswith("ws/"):
+        if full_path.startswith(("api/", "ws/")):
             return None
         
         # Check if direct file exists (e.g. logo.png, favicon.png, etc.)

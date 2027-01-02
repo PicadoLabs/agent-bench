@@ -1,10 +1,10 @@
+import asyncio
 import os
 import shutil
-import time
-import asyncio
 import subprocess
+import time
 from pathlib import Path
-from typing import Dict, Optional, List
+
 from app.sandbox.base import BaseSandbox, CommandResult
 
 
@@ -51,7 +51,7 @@ class LocalSandbox(BaseSandbox):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
 
-    async def list_files(self, relative_path: str = ".") -> List[str]:
+    async def list_files(self, relative_path: str = ".") -> list[str]:
         target = self._resolve_safe_path(relative_path)
         if not target.exists():
             return []
@@ -69,7 +69,7 @@ class LocalSandbox(BaseSandbox):
                     continue
         return sorted(file_list)
 
-    async def execute_command(self, command: str, timeout_seconds: Optional[int] = None, env: Optional[Dict[str, str]] = None) -> CommandResult:
+    async def execute_command(self, command: str, timeout_seconds: int | None = None, env: dict[str, str] | None = None) -> CommandResult:
         timeout = timeout_seconds or self.timeout_seconds
         start_t = time.time()
         
@@ -77,7 +77,7 @@ class LocalSandbox(BaseSandbox):
         safe_env = dict(os.environ)
         # Strip sensitive API keys so they never leak to sandbox agents (case-insensitive for Windows)
         sensitive_keys = {"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "CUSTOM_API_KEY"}
-        keys_to_remove = [k for k in safe_env.keys() if k.upper() in sensitive_keys]
+        keys_to_remove = [k for k in safe_env if k.upper() in sensitive_keys]
         for k in keys_to_remove:
             safe_env.pop(k, None)
 
@@ -97,6 +97,7 @@ class LocalSandbox(BaseSandbox):
                 return subprocess.run(
                     cmd_to_run,
                     cwd=str(self.root_path),
+                    check=False,
                     shell=True,
                     capture_output=True,
                     text=True,
@@ -126,13 +127,13 @@ class LocalSandbox(BaseSandbox):
                 duration_seconds=round(duration, 2),
                 timed_out=True
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — return execution errors in CommandResult
             duration = time.time() - start_t
             return CommandResult(
                 command=command,
                 exit_code=-1,
                 stdout="",
-                stderr=f"Failed to execute command: {str(e)}",
+                stderr=f"Failed to execute command: {e!s}",
                 duration_seconds=round(duration, 2),
                 timed_out=False
             )
@@ -150,5 +151,5 @@ class LocalSandbox(BaseSandbox):
         try:
             if self.root_path.exists():
                 shutil.rmtree(self.root_path, ignore_errors=True)
-        except Exception:
+        except (OSError, RecursionError):
             pass

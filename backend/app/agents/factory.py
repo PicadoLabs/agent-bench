@@ -1,8 +1,9 @@
-from typing import Optional, Dict, Any
+from typing import Any
+
 from app.agents.base import BaseAgent
-from app.agents.iterative_coder import IterativeCodingAgent
 from app.agents.baseline import BaselineAgent
 from app.agents.fast_patch import FastPatchAgent
+from app.agents.iterative_coder import IterativeCodingAgent
 from app.providers.base import BaseModelProvider
 
 
@@ -11,7 +12,7 @@ def get_agent(
     provider: BaseModelProvider,
     max_steps: int = 20,
     max_retries: int = 3,
-    config: Optional[Dict[str, Any]] = None
+    config: dict[str, Any] | None = None
 ) -> BaseAgent:
     name_clean = agent_name.lower().replace("-", "").replace("_", "").strip()
 

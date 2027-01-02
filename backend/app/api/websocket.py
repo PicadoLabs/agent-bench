@@ -1,4 +1,5 @@
-from typing import Dict, List, Any
+from typing import Any
+
 from fastapi import WebSocket
 
 
@@ -6,7 +7,7 @@ class WebSocketConnectionManager:
     """Manages WebSocket subscriptions for real-time live run telemetry streaming."""
 
     def __init__(self):
-        self.active_connections: Dict[str, List[WebSocket]] = {}
+        self.active_connections: dict[str, list[WebSocket]] = {}
 
     async def connect(self, run_id: str, websocket: WebSocket):
         await websocket.accept()
@@ -21,13 +22,13 @@ class WebSocketConnectionManager:
             if not self.active_connections[run_id]:
                 del self.active_connections[run_id]
 
-    async def broadcast_event(self, run_id: str, message: Dict[str, Any]):
+    async def broadcast_event(self, run_id: str, message: dict[str, Any]):
         if run_id in self.active_connections:
             dead_sockets = []
             for ws in self.active_connections[run_id]:
                 try:
                     await ws.send_json(message)
-                except Exception:
+                except Exception:  # noqa: BLE001 — treat any send failure as a disconnected client
                     dead_sockets.append(ws)
             for ws in dead_sockets:
                 self.disconnect(run_id, ws)

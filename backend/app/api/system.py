@@ -1,32 +1,32 @@
 import sys
-import httpx
-from typing import List
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from typing import Annotated
 
+import httpx
+from app.config.settings import get_settings
+from app.sandbox.factory import is_docker_available
 from app.storage.database import get_db
 from app.storage.models import AgentRegistryModel, ModelRegistryModel, RunModel
 from app.storage.repository import RunRepository
-from app.config.settings import get_settings
-from app.sandbox.factory import is_docker_available
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api", tags=["system"])
 
 
 class CompareRequest(BaseModel):
-    run_ids: List[str]
+    run_ids: list[str]
 
 
 @router.get("/failures")
-def get_failures(db: Session = Depends(get_db)):
+def get_failures(db: Annotated[Session, Depends(get_db)]):
     """Fetch failure taxonomy distribution and recent failures."""
     repo = RunRepository(db)
     return repo.get_failure_stats()
 
 
 @router.get("/agents")
-def list_agents(db: Session = Depends(get_db)):
+def list_agents(db: Annotated[Session, Depends(get_db)]):
     """List registered agents and calculate their historical stats."""
     agents = db.query(AgentRegistryModel).all()
     runs = db.query(RunModel).all()
@@ -54,7 +54,7 @@ def list_agents(db: Session = Depends(get_db)):
 
 
 @router.get("/models")
-def list_models(db: Session = Depends(get_db)):
+def list_models(db: Annotated[Session, Depends(get_db)]):
     """List registered LLM models, provider types, and cost rates."""
     models = db.query(ModelRegistryModel).all()
     runs = db.query(RunModel).all()
@@ -94,7 +94,7 @@ async def system_doctor():
             if res.status_code == 200:
                 ollama_ok = True
                 ollama_models = [m.get("name") for m in res.json().get("models", [])]
-    except Exception:
+    except (httpx.HTTPError, httpx.InvalidURL, ImportError, OSError, ValueError, TypeError, AttributeError, RecursionError):
         ollama_ok = False
 
     # Check Docker
@@ -123,7 +123,7 @@ async def system_doctor():
 
 
 @router.post("/compare")
-def compare_runs(payload: CompareRequest, db: Session = Depends(get_db)):
+def compare_runs(payload: CompareRequest, db: Annotated[Session, Depends(get_db)]):
     """Compare performance metrics, score breakdowns, and diffs across multiple runs."""
     repo = RunRepository(db)
     runs_data = []

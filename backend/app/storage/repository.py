@@ -1,30 +1,31 @@
-from typing import List, Optional, Dict, Any
-from sqlalchemy.orm import Session
-from sqlalchemy import desc
 from datetime import datetime, timezone
+from typing import Any
+
 from app.storage.models import (
     BenchmarkModel,
-    TaskModel,
-    RunModel,
-    ToolCallModel,
     ExecutionEventModel,
-    TestResultModel,
+    FailureAnalysisModel,
+    RunModel,
     ScoreModel,
-    FailureAnalysisModel
+    TaskModel,
+    TestResultModel,
+    ToolCallModel,
 )
+from sqlalchemy import desc
+from sqlalchemy.orm import Session
 
 
 class BenchmarkRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_all(self) -> List[BenchmarkModel]:
+    def get_all(self) -> list[BenchmarkModel]:
         return self.db.query(BenchmarkModel).order_by(BenchmarkModel.name).all()
 
-    def get_by_id(self, benchmark_id: str) -> Optional[BenchmarkModel]:
+    def get_by_id(self, benchmark_id: str) -> BenchmarkModel | None:
         return self.db.query(BenchmarkModel).filter(BenchmarkModel.id == benchmark_id).first()
 
-    def create_or_update(self, benchmark_data: Dict[str, Any], task_data: Optional[Dict[str, Any]] = None) -> BenchmarkModel:
+    def create_or_update(self, benchmark_data: dict[str, Any], task_data: dict[str, Any] | None = None) -> BenchmarkModel:
         bench_id = benchmark_data["id"]
         benchmark = self.get_by_id(bench_id)
         if not benchmark:
@@ -60,7 +61,7 @@ class RunRepository:
         count = self.db.query(RunModel).count() + 1
         return f"RUN-{count:04d}"
 
-    def create_run(self, run_id: str, benchmark_id: str, benchmark_name: str, agent_name: str, model_name: str, provider_name: str, config_snapshot: Dict[str, Any] | None = None) -> RunModel:
+    def create_run(self, run_id: str, benchmark_id: str, benchmark_name: str, agent_name: str, model_name: str, provider_name: str, config_snapshot: dict[str, Any] | None = None) -> RunModel:
         run = RunModel(
             id=run_id,
             benchmark_id=benchmark_id,
@@ -77,10 +78,10 @@ class RunRepository:
         self.db.refresh(run)
         return run
 
-    def get_run(self, run_id: str) -> Optional[RunModel]:
+    def get_run(self, run_id: str) -> RunModel | None:
         return self.db.query(RunModel).filter(RunModel.id == run_id).first()
 
-    def list_runs(self, limit: int = 50, offset: int = 0, benchmark_id: Optional[str] = None, agent_name: Optional[str] = None, model_name: Optional[str] = None) -> List[RunModel]:
+    def list_runs(self, limit: int = 50, offset: int = 0, benchmark_id: str | None = None, agent_name: str | None = None, model_name: str | None = None) -> list[RunModel]:
         query = self.db.query(RunModel)
         if benchmark_id:
             query = query.filter(RunModel.benchmark_id == benchmark_id)
@@ -90,7 +91,7 @@ class RunRepository:
             query = query.filter(RunModel.model_name == model_name)
         return query.order_by(desc(RunModel.start_time)).offset(offset).limit(limit).all()
 
-    def update_run_status(self, run_id: str, status: str, **kwargs) -> Optional[RunModel]:
+    def update_run_status(self, run_id: str, status: str, **kwargs) -> RunModel | None:
         run = self.get_run(run_id)
         if run:
             run.status = status
@@ -101,7 +102,7 @@ class RunRepository:
             self.db.refresh(run)
         return run
 
-    def add_event(self, run_id: str, event_type: str, message: str, step_number: int = 0, details: Dict[str, Any] | None = None) -> ExecutionEventModel:
+    def add_event(self, run_id: str, event_type: str, message: str, step_number: int = 0, details: dict[str, Any] | None = None) -> ExecutionEventModel:
         event = ExecutionEventModel(
             run_id=run_id,
             event_type=event_type,
@@ -114,7 +115,7 @@ class RunRepository:
         self.db.commit()
         return event
 
-    def add_tool_call(self, run_id: str, step_number: int, tool_name: str, input_data: Dict[str, Any], output_data: Dict[str, Any], duration_seconds: float = 0.0, error: Optional[str] = None) -> ToolCallModel:
+    def add_tool_call(self, run_id: str, step_number: int, tool_name: str, input_data: dict[str, Any], output_data: dict[str, Any], duration_seconds: float = 0.0, error: str | None = None) -> ToolCallModel:
         tool_call = ToolCallModel(
             run_id=run_id,
             step_number=step_number,
@@ -129,7 +130,7 @@ class RunRepository:
         self.db.commit()
         return tool_call
 
-    def save_test_result(self, run_id: str, phase: str, command: str, exit_code: int, duration_seconds: float, passed: int, failed: int, skipped: int, total: int, stdout: str, stderr: str, details: Dict[str, Any] | None = None) -> TestResultModel:
+    def save_test_result(self, run_id: str, phase: str, command: str, exit_code: int, duration_seconds: float, passed: int, failed: int, skipped: int, total: int, stdout: str, stderr: str, details: dict[str, Any] | None = None) -> TestResultModel:
         result = TestResultModel(
             run_id=run_id,
             phase=phase,
@@ -149,7 +150,7 @@ class RunRepository:
         self.db.commit()
         return result
 
-    def save_score(self, run_id: str, correctness: float, test_pass_rate: float, code_quality: float, efficiency: float, reliability: float, overall_score: float, breakdown: Dict[str, Any], ai_judge: Optional[Dict[str, Any]] = None) -> ScoreModel:
+    def save_score(self, run_id: str, correctness: float, test_pass_rate: float, code_quality: float, efficiency: float, reliability: float, overall_score: float, breakdown: dict[str, Any], ai_judge: dict[str, Any] | None = None) -> ScoreModel:
         score = ScoreModel(
             run_id=run_id,
             correctness=correctness,
@@ -166,7 +167,7 @@ class RunRepository:
         self.db.commit()
         return score
 
-    def save_failure_analysis(self, run_id: str, primary_failure: str, root_cause: str, failed_tests: int = 0, attempts: int = 1, resolution_hints: str = "", details: Dict[str, Any] | None = None) -> FailureAnalysisModel:
+    def save_failure_analysis(self, run_id: str, primary_failure: str, root_cause: str, failed_tests: int = 0, attempts: int = 1, resolution_hints: str = "", details: dict[str, Any] | None = None) -> FailureAnalysisModel:
         analysis = FailureAnalysisModel(
             run_id=run_id,
             primary_failure=primary_failure,
@@ -181,11 +182,11 @@ class RunRepository:
         self.db.commit()
         return analysis
 
-    def get_leaderboard(self) -> List[Dict[str, Any]]:
+    def get_leaderboard(self) -> list[dict[str, Any]]:
         # Aggregated leaderboard by agent & model
         runs = self.db.query(RunModel).filter(RunModel.status.in_(["SUCCEEDED", "PARTIAL", "FAILED", "TIMEOUT", "CRASHED"])).all()
         
-        groups: Dict[str, List[RunModel]] = {}
+        groups: dict[str, list[RunModel]] = {}
         for r in runs:
             key = f"{r.agent_name}::{r.model_name}::{r.provider_name}"
             if key not in groups:
@@ -221,9 +222,9 @@ class RunRepository:
             item["rank"] = idx + 1
         return leaderboard
 
-    def get_failure_stats(self) -> Dict[str, Any]:
+    def get_failure_stats(self) -> dict[str, Any]:
         analyses = self.db.query(FailureAnalysisModel).all()
-        categories: Dict[str, int] = {}
+        categories: dict[str, int] = {}
         items = []
 
         for a in analyses:

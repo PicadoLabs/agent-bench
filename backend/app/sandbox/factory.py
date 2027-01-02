@@ -1,8 +1,8 @@
-from typing import Optional
+
 from app.config.settings import get_settings
 from app.sandbox.base import BaseSandbox
-from app.sandbox.local_sandbox import LocalSandbox
 from app.sandbox.docker_sandbox import DockerSandbox
+from app.sandbox.local_sandbox import LocalSandbox
 
 
 def is_docker_available() -> bool:
@@ -11,15 +11,15 @@ def is_docker_available() -> bool:
         client = docker.from_env()
         client.ping()
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 — fall back to LocalSandbox if Docker is unavailable or unimportable
         return False
 
 
 def get_sandbox(
     workspace_path: str,
     run_id: str,
-    runtime: Optional[str] = None,
-    timeout_seconds: Optional[int] = None
+    runtime: str | None = None,
+    timeout_seconds: int | None = None
 ) -> BaseSandbox:
     settings = get_settings()
     rt = (runtime or settings.sandbox_runtime).lower().strip()

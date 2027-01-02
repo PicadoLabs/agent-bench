@@ -1,6 +1,7 @@
 import json
-from typing import Dict, Any, Optional
-from app.agents.base import BaseAgent, AgentRunResult, EventCallback
+from typing import Any
+
+from app.agents.base import AgentRunResult, BaseAgent, EventCallback
 from app.agents.tools import ToolRegistry
 from app.providers.base import LLMMessage
 from app.sandbox.base import BaseSandbox
@@ -20,11 +21,11 @@ class FastPatchAgent(BaseAgent):
         self,
         task_prompt: str,
         sandbox: BaseSandbox,
-        constraints: Optional[str] = None,
+        constraints: str | None = None,
         test_command: str = "pytest",
         on_event: EventCallback = None
     ) -> AgentRunResult:
-        async def emit(event_type: str, msg: str, details: Dict[str, Any] | None = None):
+        async def emit(event_type: str, msg: str, details: dict[str, Any] | None = None):
             if on_event:
                 await on_event(event_type, msg, details or {})
 
@@ -40,8 +41,8 @@ class FastPatchAgent(BaseAgent):
                 try:
                     content = await sandbox.read_file(f)
                     file_contexts[f] = content
-                except Exception:
-                    pass
+                except (OSError, UnicodeDecodeError):
+                    continue
 
         prompt = f"""Task: {task_prompt}
 Files: {files}
@@ -83,7 +84,7 @@ Provide the fix by calling write_file to save the modified code.
                 final_output=resp.content or "",
                 git_diff=git_diff
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — convert agent failures into CRASHED result
             return AgentRunResult(
                 success=False,
                 status="CRASHED",
